@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EnergyIQ — Machines</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+.spark-wrap { display:flex; align-items:flex-end; gap:2px; height:28px; }
+.sp { border-radius:1px 1px 0 0; min-height:2px; }
+.kw-live { font-family:var(--mono); font-size:.88rem; }
+.action-btns { display:flex; gap:7px; }
+.modal-w560 { width:560px; }
+.modal-w400 { width:400px; }
+.del-name { color:var(--danger); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-brand"><div class="sb-icon">⚡</div><div><div class="sb-name">EnergyIQ</div><div class="sb-tag">Industrial Platform</div></div></div>
+    <div class="sb-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><span class="nav-icon">📊</span>Dashboard</a>
+    <a href="machines.html"  class="nav-link active"><span class="nav-icon">⚙️</span>Machines</a>
+    <div class="sb-section">Monitoring</div>
+    <a href="alerts.html" class="nav-link"><span class="nav-icon">🔔</span>Alerts<span class="nav-badge"></span></a>
+    <div class="sb-section">Reports</div>
+    <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span>Reports</a>
+    <div class="sb-footer">
+      <div class="sb-user"><div class="sb-avatar" id="sb-av">A</div><div><div class="sb-uname" id="sb-uname"></div><div class="sb-urole" id="sb-urole"></div></div></div>
+      <button class="logout-btn" onclick="logout()">↩&nbsp; Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left"><div class="tb-title">Machine Management</div><div class="live-pill"><div class="live-dot"></div>LIVE</div></div>
+      <div class="tb-right"><div class="tb-clock" id="tb-clock"></div></div>
+    </div>
+
+    <div class="page">
+      <div class="ph">
+        <div>
+          <div class="page-title">Machines</div>
+          <div class="page-sub" id="m-sub">Loading…</div>
+        </div>
+        <button class="btn btn-p" onclick="openAddModal()">+ Add Machine</button>
+      </div>
+
+      <div class="stats mb24">
+        <div class="sc c-ok">  <div class="sc-label">Online</div>    <div class="sc-value" id="cnt-on">—</div>  <div class="sc-sub">Running now</div></div>
+        <div class="sc c-warn"><div class="sc-label">Warning</div>   <div class="sc-value" id="cnt-w">—</div>   <div class="sc-sub warn-c">Needs attention</div></div>
+        <div class="sc">       <div class="sc-label">Offline</div>   <div class="sc-value" id="cnt-off">—</div> <div class="sc-sub t2">Idle / stopped</div></div>
+        <div class="sc c-green"><div class="sc-label">Total Load</div><div class="sc-value" id="cnt-kw">—</div><div class="sc-sub t2">kW combined</div></div>
+      </div>
+
+      <div class="card">
+        <div class="ch fbc">
+          <div class="ct">All Machines</div>
+          <div class="mono t2" style="font-size:.7rem">Click a row to view details · Live data updates every 3 s</div>
+        </div>
+        <table class="tbl" id="m-tbl">
+          <thead>
+            <tr>
+              <th>Name</th><th>Type</th><th>Zone</th><th>Live Load</th>
+              <th>Cost / hr</th><th>Today's Cost</th><th>Status</th>
+              <th>7-Day Trend</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="m-tbody"></tbody>
+        </table>
+        <div id="m-empty" class="empty" style="display:none">
+          <div class="empty-icon">⚙️</div>
+          <div class="empty-msg">No machines added yet. Click "+ Add Machine" to get started.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="overlay" id="m-modal">
+  <div class="modal modal-w560">
+    <div class="mh">
+      <div class="mt" id="modal-title">Add Machine</div>
+      <div class="mc" onclick="closeModal('m-modal')">✕</div>
+    </div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-row">
+      <div class="fg"><label class="fl">Machine Name *</label><input type="text" id="f-name" class="fi" placeholder="e.g. Lathe M-01"/></div>
+      <div class="fg"><label class="fl">Type *</label>
+        <select id="f-type" class="fi">
+          <option value="">Select type</option>
+          <option>Lathe</option><option>Press</option><option>Furnace</option>
+          <option>HVAC</option><option>Drill</option><option>Conveyor</option>
+          <option>Compressor</option><option>CNC</option><option>Pump</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label class="fl">Zone / Location</label><input type="text" id="f-zone" class="fi" placeholder="e.g. Zone A"/></div>
+      <div class="fg"><label class="fl">Rated Power (kW) *</label><input type="number" id="f-base" class="fi" placeholder="e.g. 12.4" step="0.1" min="0.1"/></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label class="fl">Status</label>
+        <select id="f-status" class="fi">
+          <option value="on">Online</option>
+          <option value="warn">Warning</option>
+          <option value="off">Offline</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Installed On</label><input type="date" id="f-date" class="fi"/></div>
+    </div>
+    <div class="fbc" style="margin-top:8px;gap:10px">
+      <button class="btn btn-s" onclick="closeModal('m-modal')">Cancel</button>
+      <button class="btn btn-p" onclick="saveMachine()">Save Machine</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="overlay" id="d-modal">
+  <div class="modal modal-w560">
+    <div class="mh">
+      <div class="mt" id="d-title">Machine Detail</div>
+      <div class="mc" onclick="closeModal('d-modal')">✕</div>
+    </div>
+    <div class="form-row3 mb16" id="d-stats"></div>
+    <div class="mb8 mono t2" style="font-size:.68rem;letter-spacing:1px">8-HOUR LOAD PROFILE (kW)</div>
+    <div class="bar-wrap mb8" id="d-chart" style="height:80px"></div>
+    <div class="xl" id="d-xl" style="margin-bottom:14px"></div>
+    <div class="mono t2" style="font-size:.75rem" id="d-note"></div>
+    <div class="divider"></div>
+    <div class="fbc">
+      <div class="mono t2" style="font-size:.72rem" id="d-meta"></div>
+      <button class="btn btn-s btn-sm" onclick="closeModal('d-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="overlay" id="del-modal">
+  <div class="modal modal-w400">
+    <div class="mh">
+      <div class="mt danger-c">Confirm Deletion</div>
+      <div class="mc" onclick="closeModal('del-modal')">✕</div>
+    </div>
+    <p style="font-size:.88rem;color:var(--text2);margin-bottom:6px">You are about to permanently remove:</p>
+    <p style="font-size:.95rem;margin-bottom:16px"><span class="del-name" id="del-name"></span></p>
+    <p style="font-size:.8rem;color:var(--text2);font-family:var(--mono)">This action cannot be undone. All associated data will be deleted.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-s btn-sm" onclick="closeModal('del-modal')">Cancel</button>
+      <button class="btn btn-d btn-sm" onclick="confirmDelete()">Delete Machine</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const u = getUser(); const av = document.getElementById('sb-av'); if(av&&u.name) av.textContent=u.name[0].toUpperCase();
+const HOURS8 = ['7A','8A','9A','10A','11A','12P','1P','2P'];
+let deleteTarget = null;
+
+function sparkHTML(m) {
+  const vals = m.status==='off' ? [2,2,2,2,2,2,2] :
+    [.7,.85,.95,1.1,.9,1.0,.95].map(f => Math.max(3, Math.round(f * m.base * 1.8)));
+  const max = Math.max(...vals);
+  return vals.map(v=>{
+    const h = Math.round((v/max)*26);
+    const c = m.status==='warn'?'var(--warn)':'var(--accent)';
+    return `<div class="sp" style="width:7px;height:${h}px;background:${c};opacity:.7"></div>`;
+  }).join('');
+}
+
+function renderTable() {
+  const machines = getMachines();
+  const tbody = document.getElementById('m-tbody');
+  const empty  = document.getElementById('m-empty');
+  const sub    = document.getElementById('m-sub');
+  tbody.innerHTML = '';
+  if (!machines.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  let totalKw=0, online=0, warns=0, offline=0;
+  machines.forEach(m => {
+    const kw = liveKw(m);
+    totalKw += kw;
+    if(m.status==='on') online++;
+    else if(m.status==='warn') { online++; warns++; }
+    else offline++;
+    const tc = Math.round(m.base * (m.status==='off'?1.8:7.2) * RATE_PER_KWH);
+    const tr = document.createElement('tr'); tr.className='clickable';
+    tr.onclick = () => openDetail(m, kw, tc);
+    tr.innerHTML = `
+      <td><strong>${m.name}</strong></td>
+      <td class="t2">${m.type}</td>
+      <td class="t2 mono" style="font-size:.78rem">${m.zone||'—'}</td>
+      <td class="kw-live accent">${kw>0?kw.toFixed(1)+' kW':'—'}</td>
+      <td class="mono t2" style="font-size:.82rem">₹ ${kw>0?(kw*RATE_PER_KWH).toFixed(0):'—'}</td>
+      <td class="mono" style="font-size:.82rem">₹ ${tc.toLocaleString('en-IN')}</td>
+      <td><span class="badge b-${m.status}">${m.status==='on'?'Online':m.status==='warn'?'Warning':'Offline'}</span></td>
+      <td><div class="spark-wrap">${sparkHTML(m)}</div></td>
+      <td><div class="action-btns" onclick="event.stopPropagation()">
+        <button class="btn btn-s btn-xs" onclick="openEditModal(${m.id})">Edit</button>
+        <button class="btn btn-d btn-xs" onclick="askDelete(${m.id},'${m.name.replace(/'/g,"\\'")}')">Delete</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('cnt-on').textContent  = online;
+  document.getElementById('cnt-w').textContent   = warns;
+  document.getElementById('cnt-off').textContent = offline;
+  document.getElementById('cnt-kw').textContent  = totalKw.toFixed(1);
+  sub.textContent = `Live status · ${machines.length} units · IoT clip-on sensors`;
+}
+
+function openAddModal() {
+  document.getElementById('modal-title').textContent = 'Add Machine';
+  ['f-name','f-zone','f-base','f-date'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('f-type').value='';
+  document.getElementById('f-status').value='on';
+  document.getElementById('edit-id').value='';
+  openModal('m-modal');
+}
+
+function openEditModal(id) {
+  const m = getMachines().find(x=>x.id===id); if(!m) return;
+  document.getElementById('modal-title').textContent = 'Edit Machine';
+  document.getElementById('edit-id').value  = id;
+  document.getElementById('f-name').value   = m.name;
+  document.getElementById('f-type').value   = m.type;
+  document.getElementById('f-zone').value   = m.zone||'';
+  document.getElementById('f-base').value   = m.base;
+  document.getElementById('f-status').value = m.status;
+  document.getElementById('f-date').value   = m.installedOn||'';
+  openModal('m-modal');
+}
+
+function saveMachine() {
+  const name   = document.getElementById('f-name').value.trim();
+  const type   = document.getElementById('f-type').value;
+  const zone   = document.getElementById('f-zone').value.trim();
+  const base   = parseFloat(document.getElementById('f-base').value);
+  const status = document.getElementById('f-status').value;
+  const date   = document.getElementById('f-date').value;
+  const editId = document.getElementById('edit-id').value;
+  if (!name || !type || !base || base<=0) { toast('Please fill all required fields.','danger'); return; }
+  const machines = getMachines();
+  if (editId) {
+    const idx = machines.findIndex(x=>x.id===parseInt(editId));
+    if (idx>=0) machines[idx] = {...machines[idx], name, type, zone, base, status, installedOn:date};
+    toast('Machine updated.','ok');
+  } else {
+    machines.push({ id:getNextId(), name, type, zone, base, status, installedOn:date });
+    toast('Machine added.','ok');
+  }
+  saveMachines(machines);
+  closeModal('m-modal');
+  renderTable();
+}
+
+function askDelete(id, name) {
+  deleteTarget = id;
+  document.getElementById('del-name').textContent = name;
+  openModal('del-modal');
+}
+
+function confirmDelete() {
+  const machines = getMachines().filter(m=>m.id!==deleteTarget);
+  saveMachines(machines);
+  closeModal('del-modal');
+  toast('Machine removed.','danger');
+  renderTable();
+}
+
+function openDetail(m, kw, tc) {
+  document.getElementById('d-title').textContent = m.name + ' — Detail';
+  document.getElementById('d-stats').innerHTML = `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px 14px">
+      <div class="mono t2" style="font-size:.6rem;letter-spacing:1px;margin-bottom:4px">LIVE LOAD</div>
+      <div style="font-size:1.1rem;font-weight:700">${kw>0?kw.toFixed(1)+' kW':'Offline'}</div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px 14px">
+      <div class="mono t2" style="font-size:.6rem;letter-spacing:1px;margin-bottom:4px">COST / HR</div>
+      <div style="font-size:1.1rem;font-weight:700">${kw>0?'₹ '+(kw*RATE_PER_KWH).toFixed(0):'—'}</div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px 14px">
+      <div class="mono t2" style="font-size:.6rem;letter-spacing:1px;margin-bottom:4px">TODAY'S COST</div>
+      <div style="font-size:1.1rem;font-weight:700">₹ ${tc.toLocaleString('en-IN')}</div>
+    </div>`;
+  // build mini chart
+  const vals = m.status==='off' ? HOURS8.map(()=>0) :
+    HOURS8.map(()=>Math.max(.5, +(m.base*(m.status==='warn'?1.35:1)+(Math.random()-.5)*m.base*.2).toFixed(1)));
+  const chartEl=document.getElementById('d-chart'), xlEl=document.getElementById('d-xl');
+  chartEl.innerHTML=''; xlEl.innerHTML='';
+  const maxV=Math.max(...vals,1);
+  vals.forEach((v,i)=>{
+    const pct=(v/maxV)*100;
+    const bc=document.createElement('div'); bc.className='bc';
+    bc.innerHTML=`<div style="width:100%;height:${pct}%;background:${m.status==='warn'?'var(--warn)':'var(--accent)'};border-radius:3px 3px 0 0;opacity:.8;min-height:3px"></div>`;
+    chartEl.appendChild(bc);
+    const lbl=document.createElement('div'); lbl.className='xl-i'; lbl.textContent=HOURS8[i];
+    xlEl.appendChild(lbl);
+  });
+  document.getElementById('d-note').textContent =
+    m.status==='warn'  ? '⚠ Anomalous power draw detected. Recommend inspection.' :
+    m.status==='off'   ? 'Machine is currently offline / idle.' :
+    '✓ Operating within normal parameters.';
+  document.getElementById('d-meta').textContent =
+    `Type: ${m.type}  ·  Zone: ${m.zone||'—'}  ·  Installed: ${m.installedOn||'—'}`;
+  openModal('d-modal');
+}
+
+renderTable();
+setInterval(renderTable, 3000);
+</script>
+</body>
+</html>

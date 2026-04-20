@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EnergyIQ — Dashboard</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+.machine-snap { display:flex; flex-direction:column; gap:9px; }
+.msr { display:flex; align-items:center; gap:10px; padding:10px 13px; background:var(--surface2); border-radius:8px; border:1px solid var(--border); transition:border-color .15s; }
+.msr:hover { border-color:var(--border2); }
+.ms-name { flex:1; font-size:.85rem; font-weight:600; }
+.ms-kw { font-family:var(--mono); font-size:.82rem; color:var(--text2); width:72px; text-align:right; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-icon">⚡</div>
+      <div><div class="sb-name">EnergyIQ</div><div class="sb-tag">Industrial Platform</div></div>
+    </div>
+    <div class="sb-section">Overview</div>
+    <a href="dashboard.html" class="nav-link active"><span class="nav-icon">📊</span>Dashboard</a>
+    <a href="machines.html"  class="nav-link"><span class="nav-icon">⚙️</span>Machines</a>
+    <div class="sb-section">Monitoring</div>
+    <a href="alerts.html" class="nav-link"><span class="nav-icon">🔔</span>Alerts<span class="nav-badge"></span></a>
+    <div class="sb-section">Reports</div>
+    <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span>Reports</a>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sb-av">A</div>
+        <div><div class="sb-uname" id="sb-uname"></div><div class="sb-urole" id="sb-urole"></div></div>
+      </div>
+      <button class="logout-btn" onclick="logout()">↩&nbsp; Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="tb-title">Live Dashboard</div>
+        <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-clock" id="tb-clock"></div>
+      </div>
+    </div>
+
+    <div class="page">
+      <div class="ph">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Real-time energy monitoring · Refreshes every 3 s</div>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stats mb24" id="stat-row">
+        <div class="sc c-green">
+          <div class="sc-label">Live Total Load</div>
+          <div class="sc-value" id="s-load">— <span style="font-size:1rem;font-weight:400">kW</span></div>
+          <div class="sc-sub" id="s-load-d"></div>
+          <div class="prog-track"><div class="prog-fill" id="s-load-bar"></div></div>
+        </div>
+        <div class="sc c-blue">
+          <div class="sc-label">Today's Cost</div>
+          <div class="sc-value" id="s-cost">—</div>
+          <div class="sc-sub" id="s-cost-d"></div>
+          <div class="prog-track"><div class="prog-fill w" id="s-cost-bar"></div></div>
+        </div>
+        <div class="sc c-warn">
+          <div class="sc-label">Peak Load Today</div>
+          <div class="sc-value" id="s-peak">—</div>
+          <div class="sc-sub" id="s-peak-d"></div>
+        </div>
+        <div class="sc c-ok">
+          <div class="sc-label">Machines Online</div>
+          <div class="sc-value" id="s-online">—</div>
+          <div class="sc-sub" id="s-online-d"></div>
+        </div>
+      </div>
+
+      <div class="grid2 mb20">
+        <!-- Ring -->
+        <div class="card">
+          <div class="ch"><div class="ct">Live Total Load</div><div class="mono t2" style="font-size:.7rem">CONTRACT: <span class="accent">${CONTRACT_KW} kW</span></div></div>
+          <div class="cb">
+            <div class="ring-wrap">
+              <div class="ring" id="ring">
+                <svg width="150" height="150" viewBox="0 0 150 150">
+                  <circle class="ring-bg"   cx="75" cy="75" r="65"/>
+                  <circle class="ring-fill" cx="75" cy="75" r="65" style="stroke-dasharray:408;stroke-dashoffset:150"/>
+                </svg>
+                <div class="ring-c">
+                  <div class="ring-v" id="ring-val">—</div>
+                  <div class="ring-u">kW LIVE</div>
+                </div>
+              </div>
+              <div class="ring-meta">
+                <div class="rm-row">
+                  <div class="rm-label">Contracted Limit</div>
+                  <div class="rm-val accent">${CONTRACT_KW} kW</div>
+                </div>
+                <div class="rm-row">
+                  <div class="rm-label">Utilisation</div>
+                  <div class="rm-val" id="util-pct">—</div>
+                  <div class="prog-track" style="margin-top:5px"><div class="prog-fill" id="util-bar"></div></div>
+                </div>
+                <div class="rm-row">
+                  <div class="rm-label">Live Cost Rate</div>
+                  <div class="rm-val accent" id="live-rate">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar chart -->
+        <div class="card">
+          <div class="ch"><div class="ct">Hourly Load — Today (kW)</div><div class="mono warn-c" style="font-size:.7rem">▲ PEAK HIGHLIGHTED</div></div>
+          <div class="cb">
+            <div class="bar-wrap" style="height:100px" id="bar-chart"></div>
+            <div class="xl" id="bar-xl"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <!-- Machine snapshot -->
+        <div class="card">
+          <div class="ch">
+            <div class="ct">Machine Load Snapshot</div>
+            <a href="machines.html" class="mono accent" style="font-size:.72rem">View All →</a>
+          </div>
+          <div class="cb"><div class="machine-snap" id="msnap"></div></div>
+        </div>
+
+        <!-- Recent alerts -->
+        <div class="card">
+          <div class="ch">
+            <div class="ct">Recent Alerts</div>
+            <a href="alerts.html" class="mono accent" style="font-size:.72rem">View All →</a>
+          </div>
+          <div id="dash-alerts"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const HOURS  = ['7A','8A','9A','10A','11A','12P','1P','2P','3P'];
+const H_DATA = [22, 31, 39, 58, 62, 52, 47, 50, 48];
+let peakKw = Math.max(...H_DATA);
+
+function buildBarChart() {
+  const c = document.getElementById('bar-chart'), xl = document.getElementById('bar-xl');
+  c.innerHTML = ''; xl.innerHTML = '';
+  H_DATA.forEach((v, i) => {
+    const pct = (v / 70) * 100;
+    const col = document.createElement('div'); col.className = 'bc';
+    col.innerHTML = `<div class="bf${v === peakKw ? ' peak' : ''}" style="height:${pct}%;background:var(--accent);opacity:.8"></div>`;
+    c.appendChild(col);
+    const l = document.createElement('div'); l.className = 'xl-i'; l.textContent = HOURS[i];
+    xl.appendChild(l);
+  });
+}
+
+function buildMSnap() {
+  const el = document.getElementById('msnap'); el.innerHTML = '';
+  getMachines().slice(0, 6).forEach(m => {
+    const kw = liveKw(m);
+    const d = document.createElement('div'); d.className = 'msr';
+    d.innerHTML = `<span class="badge b-${m.status}">${m.status.toUpperCase()}</span>
+      <span class="ms-name">${m.name}</span>
+      <span class="ms-kw">${kw > 0 ? kw.toFixed(1)+' kW' : '—'}</span>`;
+    el.appendChild(d);
+  });
+}
+
+function buildDashAlerts() {
+  const el = document.getElementById('dash-alerts');
+  const alerts = getAlerts().slice(0, 4);
+  el.innerHTML = '';
+  const colors = { critical:'var(--danger)', warn:'var(--warn)', info:'var(--ok)' };
+  const icons  = { critical:'🚨', warn:'⚠️', info:'✅' };
+  alerts.forEach(a => {
+    const d = document.createElement('div'); d.className = 'al-item';
+    d.innerHTML = `
+      <div class="al-bar" style="background:${colors[a.severity]}"></div>
+      <div class="al-ico" style="background:rgba(0,0,0,.2)">${icons[a.severity]}</div>
+      <div class="al-body">
+        <div class="al-title">${a.title}</div>
+        <div class="al-ts">${a.time}</div>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+function doUpdate() {
+  const machines = getMachines();
+  const totalKw  = machines.reduce((s,m) => s + liveKw(m), 0);
+  const online   = machines.filter(m => m.status !== 'off').length;
+  const warn     = machines.filter(m => m.status === 'warn').length;
+  const offline  = machines.filter(m => m.status === 'off').length;
+  const pct      = totalKw / CONTRACT_KW;
+  const rate     = costPerHour(totalKw);
+  const costEst  = Math.round(rate * 8.5); // ~8.5 hrs so far today
+
+  document.getElementById('s-load').innerHTML = totalKw.toFixed(1) + ' <span style="font-size:1rem;font-weight:400">kW</span>';
+  document.getElementById('s-load-d').textContent = (pct*100).toFixed(1)+'% of contracted limit';
+  document.getElementById('s-load-d').className = 'sc-sub ' + (pct > .85 ? 'down' : pct > .7 ? '' : 'up');
+  document.getElementById('s-load-bar').style.width = (pct*100)+'%';
+  document.getElementById('s-load-bar').className = 'prog-fill' + (pct>.85?' d':pct>.7?' w':'');
+
+  document.getElementById('s-cost').textContent = '₹ ' + costEst.toLocaleString('en-IN');
+  document.getElementById('s-cost-d').textContent = 'Budget: ₹ '+parseInt(localStorage.getItem('em_budget')||1500).toLocaleString('en-IN');
+  const costPct = costEst / parseInt(localStorage.getItem('em_budget')||1500);
+  document.getElementById('s-cost-bar').style.width = Math.min(costPct*100,100)+'%';
+
+  document.getElementById('s-peak').innerHTML = peakKw.toFixed(1)+' <span style="font-size:1rem;font-weight:400">kW</span>';
+  document.getElementById('s-peak-d').textContent = 'At 11:00 AM · Limit: '+CONTRACT_KW+' kW';
+
+  document.getElementById('s-online').innerHTML = online+' <span style="font-size:1rem;font-weight:400">/ '+machines.length+'</span>';
+  document.getElementById('s-online-d').textContent = (warn ? warn+' warning · ' : '')+offline+' offline';
+
+  updateRing('ring','ring-val',totalKw, CONTRACT_KW);
+  document.getElementById('util-pct').textContent = (pct*100).toFixed(1)+'%';
+  document.getElementById('util-bar').style.width = (pct*100)+'%';
+  document.getElementById('util-bar').className = 'prog-fill'+(pct>.85?' d':pct>.7?' w':'');
+  document.getElementById('live-rate').textContent = '₹ '+rate.toFixed(0)+' / hr';
+
+  buildMSnap();
+}
+
+// set avatar initial
+const u = getUser();
+const av = document.getElementById('sb-av');
+if (av && u.name) av.textContent = u.name[0].toUpperCase();
+
+buildBarChart();
+buildDashAlerts();
+doUpdate();
+setInterval(doUpdate, 3000);
+</script>
+</body>
+</html>

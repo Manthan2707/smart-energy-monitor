@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EnergyIQ — Reports</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+.month-row { display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
+.mb-btn {
+  padding:6px 16px; border-radius:6px; font-size:.75rem; font-family:var(--mono);
+  background:var(--surface2); border:1px solid var(--border2); color:var(--text2);
+  cursor:pointer; transition:all .15s; letter-spacing:.5px;
+}
+.mb-btn.active, .mb-btn:hover { background:var(--accent-dim); border-color:var(--accent); color:var(--accent); }
+.exp-row { display:flex; gap:12px; margin-bottom:24px; }
+.tbl-num { font-family:var(--mono); font-size:.82rem; }
+.up-c   { color:var(--danger); font-family:var(--mono); font-size:.78rem; }
+.down-c { color:var(--ok);     font-family:var(--mono); font-size:.78rem; }
+.neutral-c { color:var(--text2); font-family:var(--mono); font-size:.78rem; }
+@media print {
+  .sidebar,.topbar,.exp-row,.month-row,.ph .btn { display:none !important; }
+  .main { margin-left:0 !important; }
+  .page { padding:0 !important; }
+  body,.card,.sc { background:#fff !important; color:#111 !important; }
+  .card { border:1px solid #ccc !important; }
+  .tbl th { background:#f4f4f4 !important; color:#333 !important; }
+  .tbl td { color:#111 !important; border-bottom:1px solid #e0e0e0 !important; }
+  .page-title,.ct,.sc-value { color:#111 !important; }
+  .sc-label,.sc-sub,.t2 { color:#555 !important; }
+  .prog-fill { background:#aaa !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-brand"><div class="sb-icon">⚡</div><div><div class="sb-name">EnergyIQ</div><div class="sb-tag">Industrial Platform</div></div></div>
+    <div class="sb-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><span class="nav-icon">📊</span>Dashboard</a>
+    <a href="machines.html"  class="nav-link"><span class="nav-icon">⚙️</span>Machines</a>
+    <div class="sb-section">Monitoring</div>
+    <a href="alerts.html" class="nav-link"><span class="nav-icon">🔔</span>Alerts<span class="nav-badge"></span></a>
+    <div class="sb-section">Reports</div>
+    <a href="reports.html" class="nav-link active"><span class="nav-icon">📄</span>Reports</a>
+    <div class="sb-footer">
+      <div class="sb-user"><div class="sb-avatar" id="sb-av">A</div><div><div class="sb-uname" id="sb-uname"></div><div class="sb-urole" id="sb-urole"></div></div></div>
+      <button class="logout-btn" onclick="logout()">↩&nbsp; Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left"><div class="tb-title">Reports</div></div>
+      <div class="tb-right"><div class="tb-clock" id="tb-clock"></div></div>
+    </div>
+
+    <div class="page">
+      <div class="ph">
+        <div>
+          <div class="page-title">Monthly Reports</div>
+          <div class="page-sub" id="rpt-period">March 2026 · Monthly Summary</div>
+        </div>
+      </div>
+
+      <!-- Month Selector -->
+      <div class="month-row" id="month-row"></div>
+
+      <!-- Export -->
+      <div class="exp-row">
+        <button class="btn btn-p" onclick="exportPDF()">📄 Export PDF</button>
+        <button class="btn btn-s" onclick="emailReport()">📧 Email Report</button>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stats mb24">
+        <div class="sc c-green"><div class="sc-label">Total Units</div><div class="sc-value" id="r-units">—</div><div class="sc-sub t2">kWh consumed</div></div>
+        <div class="sc c-blue"> <div class="sc-label">Total Cost</div> <div class="sc-value" id="r-cost">—</div> <div class="sc-sub" id="r-cost-d">—</div></div>
+        <div class="sc c-warn"> <div class="sc-label">Peak Penalties</div><div class="sc-value" id="r-pen">—</div><div class="sc-sub t2">incidents</div></div>
+        <div class="sc c-ok">   <div class="sc-label">Savings</div>    <div class="sc-value" id="r-sav">—</div> <div class="sc-sub ok-c">vs prior month</div></div>
+      </div>
+
+      <div class="grid2 mb20">
+        <!-- Pie -->
+        <div class="card">
+          <div class="ch"><div class="ct">Machine-wise Consumption</div></div>
+          <div class="cb">
+            <div class="pie-area">
+              <div class="pie" style="background:conic-gradient(
+                #00c896 0deg 144deg,
+                #0088ff 144deg 252deg,
+                #f59e0b 252deg 306deg,
+                #ef4444 306deg 331.2deg,
+                #6b7fa0 331.2deg 360deg)"></div>
+              <div class="pie-leg">
+                <div class="pl-i"><div class="pl-d" style="background:#00c896"></div>Furnace M-03<span class="pl-p">40%</span></div>
+                <div class="pl-i"><div class="pl-d" style="background:#0088ff"></div>Lathe M-01<span class="pl-p">30%</span></div>
+                <div class="pl-i"><div class="pl-d" style="background:#f59e0b"></div>Press M-02<span class="pl-p">15%</span></div>
+                <div class="pl-i"><div class="pl-d" style="background:#ef4444"></div>HVAC Unit<span class="pl-p">7%</span></div>
+                <div class="pl-i"><div class="pl-d" style="background:#6b7fa0"></div>Others<span class="pl-p">8%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Bar -->
+        <div class="card">
+          <div class="ch"><div class="ct">Weekly Cost Trend (₹)</div></div>
+          <div class="cb">
+            <div class="bar-wrap" id="weekly-chart" style="height:110px"></div>
+            <div class="xl" id="weekly-xl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Machine breakdown table -->
+      <div class="card mb20">
+        <div class="ch"><div class="ct" id="tbl-title">Machine-wise Cost Breakdown</div></div>
+        <table class="tbl">
+          <thead><tr><th>Machine</th><th>Units (kWh)</th><th>Avg Load</th><th>Run Hours</th><th>Total Cost</th><th>vs Last Month</th></tr></thead>
+          <tbody id="r-tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const u=getUser(); const av=document.getElementById('sb-av'); if(av&&u.name) av.textContent=u.name[0].toUpperCase();
+
+const MONTHS = Object.keys(MONTHLY_HISTORY);
+let activeMonth = 'Mar 2026';
+
+// Generate machine breakdown from live machines
+function getMachineBreakdown(month) {
+  const machines = getMachines().filter(m=>m.status!=='off'||true);
+  const seed = MONTHS.indexOf(month)+1;
+  return machines.map(m=>{
+    const hrs  = (m.status==='off'?2.1:6.8+seed*.1).toFixed(1);
+    const avg  = (m.base*(m.status==='off'?.15:1)*(1+seed*.02)).toFixed(1);
+    const units= Math.round(avg*hrs);
+    const cost = Math.round(units*RATE_PER_KWH);
+    const delta= [-5,-2,8,-3,0,12,-7,4][machines.indexOf(m)%8];
+    return { name:m.name, units, avg, hrs, cost, delta };
+  });
+}
+
+function buildMonthRow() {
+  const row = document.getElementById('month-row');
+  row.innerHTML = '';
+  MONTHS.forEach(m => {
+    const short = m.replace(' 20','\'');
+    const btn = document.createElement('button'); btn.className='mb-btn'+(m===activeMonth?' active':'');
+    btn.textContent = short;
+    btn.onclick = () => { activeMonth=m; buildMonthRow(); loadReport(); };
+    row.appendChild(btn);
+  });
+}
+
+function loadReport() {
+  const key = activeMonth.replace('\'','20').replace('Jan','Jan').replace('Feb','Feb')
+    .replace('Mar','Mar').replace('Apr','Apr');
+  // find matching key
+  const mkey = Object.keys(MONTHLY_HISTORY).find(k=>k.startsWith(activeMonth.split('\'')[0])||k===activeMonth)||'Mar 2026';
+  const d = MONTHLY_HISTORY[mkey] || MONTHLY_HISTORY['Mar 2026'];
+
+  document.getElementById('rpt-period').textContent = mkey + ' · Monthly Summary';
+  document.getElementById('r-units').textContent = d.units.toLocaleString('en-IN');
+  document.getElementById('r-cost').textContent  = '₹ '+d.cost.toLocaleString('en-IN');
+  document.getElementById('r-cost-d').textContent= 'vs prev: ';
+  document.getElementById('r-pen').textContent   = '₹ '+d.penalties.toLocaleString('en-IN');
+  document.getElementById('r-sav').textContent   = '₹ '+d.savings.toLocaleString('en-IN');
+  document.getElementById('tbl-title').textContent = 'Machine-wise Cost Breakdown — '+mkey;
+
+  // Weekly chart
+  const weeks = ['W1','W2','W3','W4'];
+  const wvals = [.22,.27,.30,.21].map(f=>Math.round(f*d.cost));
+  const chartEl=document.getElementById('weekly-chart'), xlEl=document.getElementById('weekly-xl');
+  chartEl.innerHTML=''; xlEl.innerHTML='';
+  const maxW=Math.max(...wvals);
+  wvals.forEach((v,i)=>{
+    const pct=(v/maxW)*100;
+    const bc=document.createElement('div'); bc.className='bc';
+    bc.innerHTML=`<div style="width:100%;height:${pct}%;background:var(--accent);border-radius:3px 3px 0 0;opacity:.8;min-height:3px"></div>`;
+    chartEl.appendChild(bc);
+    const l=document.createElement('div'); l.className='xl-i'; l.textContent=weeks[i]+' '+mkey.split(' ')[0];
+    xlEl.appendChild(l);
+  });
+
+  // Breakdown table
+  const tbody=document.getElementById('r-tbody');
+  tbody.innerHTML='';
+  getMachineBreakdown(mkey).forEach(r=>{
+    const dClass = r.delta>0?'up-c':r.delta<0?'down-c':'neutral-c';
+    const dText  = r.delta>0?'↑ '+r.delta+'%':r.delta<0?'↓ '+Math.abs(r.delta)+'%':'—';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><strong>${r.name}</strong></td>
+      <td class="tbl-num">${r.units.toLocaleString('en-IN')}</td>
+      <td class="tbl-num">${r.avg} kW</td>
+      <td class="tbl-num">${r.hrs} hr</td>
+      <td class="tbl-num accent">₹ ${r.cost.toLocaleString('en-IN')}</td>
+      <td class="${dClass}">${dText}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function exportPDF() {
+  toast('Preparing PDF report…','accent');
+  setTimeout(()=>window.print(), 600);
+}
+
+function emailReport() {
+  const owner = JSON.parse(localStorage.getItem('em_owner_email')||'"—"');
+  toast('Report dispatched to: '+(owner||'owner on file'),'ok');
+}
+
+buildMonthRow();
+loadReport();
+</script>
+</body>
+</html>

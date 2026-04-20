@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EnergyIQ — Sign In</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+body {
+  display:flex; align-items:center; justify-content:center;
+  min-height:100vh;
+  background:var(--bg);
+}
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 55%, rgba(0,200,150,.055) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 55% at 85% 25%, rgba(0,136,255,.04)  0%, transparent 70%);
+}
+.login-shell {
+  position:relative; z-index:1;
+  display:grid; grid-template-columns:1fr 1fr;
+  width:820px; max-width:96vw;
+  background:var(--surface); border:1px solid var(--border2); border-radius:16px;
+  overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,.55);
+}
+/* Left panel */
+.lp-left {
+  padding:52px 44px;
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column; justify-content:center;
+}
+.lp-brand { display:flex; align-items:center; gap:11px; margin-bottom:10px; }
+.lp-icon { width:44px; height:44px; background:var(--accent); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; color:#080c14; font-weight:800; flex-shrink:0; }
+.lp-name { font-size:1.5rem; font-weight:800; letter-spacing:-.5px; }
+.lp-name span { color:var(--accent); }
+.lp-tagline { font-size:.68rem; font-family:var(--mono); color:var(--text2); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:36px; }
+.lp-heading { font-size:1.2rem; font-weight:700; margin-bottom:6px; }
+.lp-sub { font-size:.82rem; color:var(--text2); margin-bottom:28px; }
+.err-box { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.25); border-radius:8px; padding:10px 13px; font-size:.8rem; color:var(--danger); margin-bottom:14px; display:none; font-family:var(--mono); }
+.eye-wrap { position:relative; }
+.eye-btn { position:absolute; right:11px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text3); cursor:pointer; padding:3px; font-size:.85rem; transition:color .15s; }
+.eye-btn:hover { color:var(--text2); }
+.lp-submit { width:100%; padding:12px; background:var(--accent); color:#080c14; font-size:.92rem; font-weight:700; border-radius:9px; margin-top:4px; transition:background .15s, transform .1s; }
+.lp-submit:hover { background:#00a87e; }
+.lp-submit:active { transform:scale(.99); }
+.lp-forgot { text-align:right; font-size:.75rem; color:var(--text2); margin-top:10px; cursor:pointer; font-family:var(--mono); }
+.lp-forgot:hover { color:var(--accent); }
+/* Right panel */
+.lp-right {
+  background:var(--surface2);
+  padding:52px 40px;
+  display:flex; flex-direction:column; justify-content:center; gap:28px;
+}
+.lp-feat-title { font-size:.62rem; font-family:var(--mono); color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; }
+.feat-item { display:flex; align-items:flex-start; gap:13px; }
+.feat-ico { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; background:var(--surface3); border:1px solid var(--border); }
+.feat-name { font-size:.88rem; font-weight:700; color:var(--text); margin-bottom:2px; }
+.feat-desc { font-size:.75rem; color:var(--text2); line-height:1.4; }
+.lp-divider { height:1px; background:var(--border); }
+.lp-footer { font-size:.68rem; font-family:var(--mono); color:var(--text3); text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="login-shell">
+  <!-- LEFT: form -->
+  <div class="lp-left">
+    <div class="lp-brand">
+      <div class="lp-icon">⚡</div>
+      <div class="lp-name">Energy<span>IQ</span></div>
+    </div>
+    <div class="lp-tagline">Industrial Energy Management Platform</div>
+
+    <div class="lp-heading">Sign in to your workspace</div>
+    <div class="lp-sub">Enter your credentials to access the dashboard.</div>
+
+    <div class="err-box" id="err-box">Incorrect username or password.</div>
+
+    <div class="fg">
+      <label class="fl">Username</label>
+      <input type="text" id="inp-user" class="fi" placeholder="Enter username" autocomplete="username"/>
+    </div>
+    <div class="fg">
+      <label class="fl">Password</label>
+      <div class="eye-wrap">
+        <input type="password" id="inp-pass" class="fi" placeholder="Enter password" autocomplete="current-password"/>
+        <button class="eye-btn" type="button" id="eye-toggle">👁</button>
+      </div>
+    </div>
+
+    <button class="lp-submit" onclick="doLogin()">Sign In →</button>
+    <div class="lp-forgot" onclick="forgotPwd()">Forgot password?</div>
+  </div>
+
+  <!-- RIGHT: feature highlights -->
+  <div class="lp-right">
+    <div>
+      <div class="lp-feat-title">Platform Features</div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-ico">📊</div>
+      <div>
+        <div class="feat-name">Real-Time Monitoring</div>
+        <div class="feat-desc">Live machine-level power data updated every 3 seconds via clip-on IoT sensors.</div>
+      </div>
+    </div>
+    <div class="lp-divider"></div>
+    <div class="feat-item">
+      <div class="feat-ico">🔔</div>
+      <div>
+        <div class="feat-name">Automated Alerts</div>
+        <div class="feat-desc">Instant peak-demand warnings and anomaly detection to prevent penalty charges.</div>
+      </div>
+    </div>
+    <div class="lp-divider"></div>
+    <div class="feat-item">
+      <div class="feat-ico">📄</div>
+      <div>
+        <div class="feat-name">Monthly Reports</div>
+        <div class="feat-desc">Automated PDF reports with machine-wise cost breakdowns and savings analysis.</div>
+      </div>
+    </div>
+    <div class="lp-divider"></div>
+    <div class="feat-item">
+      <div class="feat-ico">⚙️</div>
+      <div>
+        <div class="feat-name">Machine Management</div>
+        <div class="feat-desc">Add, edit, and track every machine in your facility with live status and costs.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+// Stored credentials (editable via Settings page in future)
+const USERS = JSON.parse(localStorage.getItem('em_users') || 'null') || [
+  { username:'factory_admin', password:'Factory@2026', name:'Factory Admin', role:'Administrator' },
+  { username:'supervisor',    password:'Supervisor#1', name:'Floor Supervisor', role:'Supervisor' },
+];
+if (!localStorage.getItem('em_users')) localStorage.setItem('em_users', JSON.stringify(USERS));
+
+if (sessionStorage.getItem('em_auth')) location.href = 'dashboard.html';
+
+function doLogin() {
+  const u = document.getElementById('inp-user').value.trim();
+  const p = document.getElementById('inp-pass').value;
+  const user = USERS.find(x => x.username === u && x.password === p);
+  if (user) {
+    sessionStorage.setItem('em_auth', JSON.stringify({ name: user.name, role: user.role, username: user.username }));
+    location.href = 'dashboard.html';
+  } else {
+    document.getElementById('err-box').style.display = 'block';
+    document.getElementById('inp-pass').value = '';
+  }
+}
+
+document.getElementById('eye-toggle').addEventListener('click', () => {
+  const f = document.getElementById('inp-pass');
+  f.type = f.type === 'password' ? 'text' : 'password';
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+function forgotPwd() {
+  toast('Please contact your system administrator to reset your password.', 'accent');
+}
+</script>
+</body>
+</html>

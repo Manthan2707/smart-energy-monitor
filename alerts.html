@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EnergyIQ — Alerts</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+.al-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); margin-bottom:10px; overflow:hidden; transition:all .3s; }
+.al-card.out { opacity:0; transform:translateX(30px); max-height:0; margin-bottom:0; }
+.al-inner { display:flex; align-items:flex-start; gap:14px; padding:15px 20px; }
+.sev-strip { width:3px; flex-shrink:0; align-self:stretch; border-radius:2px; }
+.al-ico { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.al-content { flex:1; min-width:0; }
+.al-hrow { display:flex; align-items:center; gap:9px; margin-bottom:3px; }
+.al-title { font-size:.92rem; font-weight:700; }
+.al-stag { font-size:.58rem; font-family:var(--mono); letter-spacing:1px; padding:2px 7px; border-radius:3px; }
+.al-desc { font-size:.8rem; color:var(--text2); font-family:var(--mono); margin-bottom:3px; line-height:1.45; }
+.al-foot { display:flex; align-items:center; gap:12px; }
+.al-ts { font-size:.68rem; color:var(--text3); font-family:var(--mono); }
+.al-mach { font-size:.68rem; color:var(--text2); font-family:var(--mono); }
+.al-actions { display:flex; gap:7px; align-items:center; flex-shrink:0; }
+.set-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-brand"><div class="sb-icon">⚡</div><div><div class="sb-name">EnergyIQ</div><div class="sb-tag">Industrial Platform</div></div></div>
+    <div class="sb-section">Overview</div>
+    <a href="dashboard.html" class="nav-link"><span class="nav-icon">📊</span>Dashboard</a>
+    <a href="machines.html"  class="nav-link"><span class="nav-icon">⚙️</span>Machines</a>
+    <div class="sb-section">Monitoring</div>
+    <a href="alerts.html" class="nav-link active"><span class="nav-icon">🔔</span>Alerts<span class="nav-badge" id="sb-badge"></span></a>
+    <div class="sb-section">Reports</div>
+    <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span>Reports</a>
+    <div class="sb-footer">
+      <div class="sb-user"><div class="sb-avatar" id="sb-av">A</div><div><div class="sb-uname" id="sb-uname"></div><div class="sb-urole" id="sb-urole"></div></div></div>
+      <button class="logout-btn" onclick="logout()">↩&nbsp; Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left"><div class="tb-title">Alerts & Notifications</div></div>
+      <div class="tb-right">
+        <button class="btn btn-s btn-sm" onclick="dismissAll()">✓ Dismiss All</button>
+        <div class="tb-clock" id="tb-clock"></div>
+      </div>
+    </div>
+
+    <div class="page">
+      <div class="ph">
+        <div>
+          <div class="page-title">Alerts</div>
+          <div class="page-sub" id="al-sub">Loading…</div>
+        </div>
+      </div>
+
+      <div class="stats mb24">
+        <div class="sc c-danger"><div class="sc-label">Critical</div><div class="sc-value" id="cnt-crit">—</div><div class="sc-sub danger-c">Immediate action</div></div>
+        <div class="sc c-warn"> <div class="sc-label">Warnings</div><div class="sc-value" id="cnt-warn">—</div><div class="sc-sub warn-c">Monitor closely</div></div>
+        <div class="sc c-ok">   <div class="sc-label">Info</div>    <div class="sc-value" id="cnt-info">—</div><div class="sc-sub ok-c">No action needed</div></div>
+        <div class="sc">        <div class="sc-label">Dismissed Today</div><div class="sc-value" id="cnt-dis">0</div><div class="sc-sub t2">Resolved</div></div>
+      </div>
+
+      <div class="grid2">
+        <!-- Alert List -->
+        <div>
+          <div id="al-list"></div>
+          <div id="al-empty" class="empty" style="display:none">
+            <div class="empty-icon">✅</div>
+            <div class="empty-msg">No active alerts. All systems nominal.</div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div>
+          <div class="card mb20">
+            <div class="ch"><div class="ct">Alert Configuration</div></div>
+            <div class="cb">
+              <div class="set-grid">
+                <div class="fg">
+                  <label class="fl">Peak Load Threshold (%)</label>
+                  <input type="number" id="s-peak" class="fi" min="50" max="100"/>
+                </div>
+                <div class="fg">
+                  <label class="fl">Daily Budget Cap (₹)</label>
+                  <input type="number" id="s-budget" class="fi" min="100"/>
+                </div>
+                <div class="fg">
+                  <label class="fl">Anomaly Sensitivity</label>
+                  <select id="s-sens" class="fi">
+                    <option value="30">High — 30% above baseline</option>
+                    <option value="40" selected>Medium — 40% above baseline</option>
+                    <option value="60">Low — 60% above baseline</option>
+                  </select>
+                </div>
+                <div class="fg">
+                  <label class="fl">Notify Via</label>
+                  <select id="s-notify" class="fi">
+                    <option>Email + SMS</option>
+                    <option>Email only</option>
+                    <option>SMS only</option>
+                    <option>In-app only</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-p" style="width:100%;justify-content:center;margin-top:4px" onclick="saveSettings()">Save Configuration</button>
+            </div>
+          </div>
+
+          <!-- Dismissed log -->
+          <div class="card">
+            <div class="ch"><div class="ct">Dismissed Alerts</div></div>
+            <div id="dis-list"><div class="empty" style="padding:24px"><div class="empty-msg">No dismissed alerts yet.</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const u=getUser(); const av=document.getElementById('sb-av'); if(av&&u.name) av.textContent=u.name[0].toUpperCase();
+const COLORS = { critical:'var(--danger)', warn:'var(--warn)', info:'var(--ok)' };
+const ICONS  = { critical:'🚨', warn:'⚠️', info:'ℹ️' };
+let dismissed = [];
+
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('em_alert_settings')||'{}');
+  document.getElementById('s-peak').value   = s.peak   || 90;
+  document.getElementById('s-budget').value = s.budget || 1500;
+  document.getElementById('s-sens').value   = s.sens   || 40;
+  document.getElementById('s-notify').value = s.notify || 'Email + SMS';
+}
+
+function saveSettings() {
+  const s = {
+    peak:   parseInt(document.getElementById('s-peak').value),
+    budget: parseInt(document.getElementById('s-budget').value),
+    sens:   document.getElementById('s-sens').value,
+    notify: document.getElementById('s-notify').value,
+  };
+  localStorage.setItem('em_alert_settings', JSON.stringify(s));
+  localStorage.setItem('em_budget', s.budget);
+  toast('Alert configuration saved.', 'ok');
+}
+
+function renderAlerts() {
+  const alerts  = getAlerts();
+  const active  = alerts.filter(a => !a.read);
+  const list    = document.getElementById('al-list');
+  const empty   = document.getElementById('al-empty');
+  list.innerHTML = '';
+  if (!active.length) { empty.style.display='block'; }
+  else { empty.style.display='none'; }
+  active.forEach(a => {
+    const card = document.createElement('div'); card.className='al-card'; card.id='alc-'+a.id;
+    const col = COLORS[a.severity], ico = ICONS[a.severity];
+    card.innerHTML = `
+      <div class="al-inner">
+        <div class="sev-strip" style="background:${col}"></div>
+        <div class="al-ico" style="background:${col}18">${ico}</div>
+        <div class="al-content">
+          <div class="al-hrow">
+            <span class="al-title">${a.title}</span>
+            <span class="al-stag" style="background:${col}18;color:${col}">${a.severity.toUpperCase()}</span>
+          </div>
+          <div class="al-desc">${a.desc}</div>
+          <div class="al-foot">
+            <span class="al-ts">${a.time}</span>
+            ${a.machine!=='System'?`<span class="al-mach">· ${a.machine}</span>`:''}
+          </div>
+        </div>
+        <div class="al-actions">
+          <button class="btn btn-s btn-xs" onclick="dismissOne(${a.id})">Dismiss</button>
+        </div>
+      </div>`;
+    list.appendChild(card);
+  });
+  updateCounts(alerts);
+  renderDismissed();
+  // update sidebar badge
+  const nb = unreadCount();
+  const sb = document.getElementById('sb-badge');
+  if(sb) { sb.textContent=nb; sb.style.display=nb?'':'none'; }
+}
+
+function dismissOne(id) {
+  const card = document.getElementById('alc-'+id);
+  if(card) card.classList.add('out');
+  setTimeout(() => {
+    const alerts = getAlerts().map(a => a.id===id ? {...a, read:true, dismissedAt:new Date().toLocaleTimeString()} : a);
+    saveAlerts(alerts);
+    const a = alerts.find(x=>x.id===id);
+    if(a) dismissed.unshift(a);
+    renderAlerts();
+  }, 300);
+}
+
+function dismissAll() {
+  const alerts = getAlerts().map(a => ({...a, read:true, dismissedAt:new Date().toLocaleTimeString()}));
+  dismissed = [...alerts, ...dismissed];
+  saveAlerts(alerts);
+  renderAlerts();
+  toast('All alerts dismissed.', 'ok');
+}
+
+function updateCounts(alerts) {
+  const active = alerts.filter(a=>!a.read);
+  document.getElementById('cnt-crit').textContent = active.filter(a=>a.severity==='critical').length;
+  document.getElementById('cnt-warn').textContent = active.filter(a=>a.severity==='warn').length;
+  document.getElementById('cnt-info').textContent = active.filter(a=>a.severity==='info').length;
+  document.getElementById('cnt-dis').textContent  = alerts.filter(a=>a.read).length;
+  document.getElementById('al-sub').textContent   = `${active.length} unread · IoT-triggered · Auto-generated`;
+}
+
+function renderDismissed() {
+  const el = document.getElementById('dis-list');
+  const disList = getAlerts().filter(a=>a.read);
+  if(!disList.length) { el.innerHTML='<div class="empty" style="padding:24px"><div class="empty-msg">No dismissed alerts yet.</div></div>'; return; }
+  el.innerHTML = disList.map(a=>
+    `<div style="padding:10px 16px;border-bottom:1px solid var(--border);font-size:.82rem;color:var(--text2);font-family:var(--mono);display:flex;justify-content:space-between">
+      <span>${a.title}</span><span style="color:var(--text3)">${a.dismissedAt||a.time}</span>
+    </div>`).join('');
+}
+
+loadSettings();
+renderAlerts();
+</script>
+</body>
+</html>
